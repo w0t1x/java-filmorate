@@ -13,4 +13,10 @@ public interface FilmStorage {
     Film createFilm(Film newFilm);
 
     Optional<Film> findById(Long id);
+
+    void addLike(Long filmId, Long userId);
+
+    void deleteLike(Long filmId, Long userId);
+
+    Collection<Film> getPopularFilms(int count);
 }

@@ -1,25 +1,20 @@
 package ru.yandex.practicum.filmorate.service.user;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.user.User;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class UserService implements UserConverter {
+    @Qualifier("userDbStorage")
     private final UserStorage userStorage;
-
-    @Autowired
-    public UserService(UserStorage userStorage) {
-        this.userStorage = userStorage;
-    }
 
     public User findUser(Long id) {
         return userStorage.findById(id)
@@ -27,31 +22,29 @@ public class UserService implements UserConverter {
     }
 
     public void addFriend(Long userId, Long friendId) {
-        User user = findUser(userId);
-        User friend = findUser(friendId);
+        findUser(userId);
+        findUser(friendId);
 
-        user.getFriends().add(friendId);
-        friend.getFriends().add(userId);
+        userStorage.addFriend(userId, friendId);
     }
 
     public void deleteFriend(Long userId, Long friendId) {
-        User user = findUser(userId);
-        User friend = findUser(friendId);
-
-        user.getFriends().remove(friendId);
-        friend.getFriends().remove(userId);
+        findUser(userId);
+        findUser(friendId);
+        userStorage.deleteFriend(userId, friendId);
     }
 
+
     public Collection<User> getFriends(Long userId) {
-        return findUser(userId).getFriends().stream()
-                .map(this::findUser)
-                .collect(Collectors.toList());
+        findUser(userId);
+
+        return userStorage.getFriendsList(userId);
     }
 
     public List<User> getCommonFriends(Long userId, Long otherId) {
-        Set<Long> common = new HashSet<>(findUser(userId).getFriends());
-        common.retainAll(findUser(otherId).getFriends());
-        return common.stream().map(this::findUser)
-                .collect(Collectors.toList());
+        findUser(userId);
+        findUser(otherId);
+
+        return userStorage.getCommonFriends(userId, otherId);
     }
 }

@@ -1,6 +1,7 @@
 package ru.yandex.practicum.filmorate.service.film;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.film.Film;
@@ -8,51 +9,42 @@ import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.Collection;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class FilmService implements FilmConverter {
-    private final FilmStorage filmStorage;
+
+    @Qualifier("userDbStorage")
     private final UserStorage userStorage;
+    private final FilmStorage filmStorage;
 
-    @Autowired
-    public FilmService(FilmStorage filmStorage, UserStorage userStorage) {
-        this.filmStorage = filmStorage;
-        this.userStorage = userStorage;
-    }
-
+    @Override
     public Film findFilm(Long filmId) {
         return filmStorage.findById(filmId)
                 .orElseThrow(() -> new NotFoundException("Фильм с id=" + filmId + " не найден"));
     }
 
+    @Override
     public void addLike(Long filmId, Long userId) {
-        Film film = findFilm(filmId);
+        // Проверяем, что фильм и пользователь существуют
+        findFilm(filmId);
+        userStorage.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Пользователь с id=" + userId + " не найден"));
 
-        // Проверяем существование пользователя
-        if (!userStorage.findById(userId).isPresent()) {
-            throw new NotFoundException("Пользователь с id=" + userId + " не найден");
-        }
-
-        film.getLikes().add(userId);
+        filmStorage.addLike(filmId, userId);
     }
 
+    @Override
     public void deleteLike(Long filmId, Long userId) {
-        Film film = findFilm(filmId);
+        findFilm(filmId);
+        userStorage.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Пользователь с id=" + userId + " не найден"));
 
-        // Проверяем существование пользователя
-        if (!userStorage.findById(userId).isPresent()) {
-            throw new NotFoundException("Пользователь с id=" + userId + " не найден");
-        }
-
-        // Удаляем лайк без лишних проверок
-        film.getLikes().remove(userId);
+        filmStorage.deleteLike(filmId, userId);
     }
 
+    @Override
     public Collection<Film> getPopularFilms(int count) {
-        return filmStorage.getFilm().stream()
-                .sorted((f1, f2) -> Integer.compare(f2.getLikes().size(), f1.getLikes().size()))
-                .limit(count)
-                .collect(Collectors.toList());
+        return filmStorage.getPopularFilms(count);
     }
 }
