@@ -2,6 +2,7 @@ package ru.yandex.practicum.filmorate.storage.film;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
@@ -13,6 +14,7 @@ import ru.yandex.practicum.filmorate.model.genre.Genres;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -187,15 +189,31 @@ public class FilmDbStorage implements FilmStorage {
             return;
         }
 
+        final List<Genres> unique = film.getGenres().stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.collectingAndThen(
+                        Collectors.toMap(Genres::getId, g -> g, (a, b) -> a, LinkedHashMap::new),
+                        m -> new ArrayList<>(m.values())
+                ));
+
         String sql = """
                     MERGE INTO film_genres (film_id, genre_id)
                     KEY (film_id, genre_id)
                     VALUES (?, ?)
                 """;
 
-        for (Genres g : film.getGenres()) {
-            jdbc.update(sql, film.getId(), g.getId());
-        }
+        jdbc.batchUpdate(sql, new BatchPreparedStatementSetter() {
+            @Override
+            public void setValues(PreparedStatement ps, int i) throws SQLException {
+                ps.setLong(1, film.getId());
+                ps.setInt(2, unique.get(i).getId());
+            }
+
+            @Override
+            public int getBatchSize() {
+                return unique.size();
+            }
+        });
     }
 
     private void loadGenresAndLikes(Film film) {

@@ -32,7 +32,7 @@ public class UserDbStorage implements UserStorage {
 
         List<User> users = jdbc.query(sql, userRowMapper);
         for (User u : users) {
-            u.setFriends(getFriendsIds(u.getId()));
+            u.setFriends(Collections.singleton(u.getId()));
         }
         return users;
     }
@@ -60,7 +60,7 @@ public class UserDbStorage implements UserStorage {
 
         Long newId = keyHolder.getKeyAs(Long.class);
         user.setId(newId);
-        user.setFriends(getFriendsIds(newId));
+        user.setFriends(Collections.singleton(newId));
         return user;
     }
 
@@ -86,7 +86,7 @@ public class UserDbStorage implements UserStorage {
             throw new NotFoundException("Пользователь с id=" + newData.getId() + " не найден");
         }
 
-        newData.setFriends(getFriendsIds(newData.getId()));
+        newData.setFriends(Collections.singleton(newData.getId()));
         return newData;
     }
 
@@ -104,7 +104,7 @@ public class UserDbStorage implements UserStorage {
         }
 
         User u = found.getFirst();
-        u.setFriends(getFriendsIds(u.getId()));
+        u.setFriends(Collections.singleton(u.getId()));
         return Optional.of(u);
     }
 
@@ -191,7 +191,7 @@ public class UserDbStorage implements UserStorage {
 
         List<User> friends = jdbc.query(sql, userRowMapper, userId);
         for (User f : friends) {
-            f.setFriends(getFriendsIds(f.getId()));
+            f.setFriends(Collections.singleton(f.getId()));
         }
         return friends;
     }
@@ -208,18 +208,9 @@ public class UserDbStorage implements UserStorage {
 
         List<User> commons = jdbc.query(sql, userRowMapper, userId, otherId);
         for (User u : commons) {
-            u.setFriends(getFriendsIds(u.getId()));
+            u.setFriends(Collections.singleton(u.getId()));
         }
         return commons;
-    }
-
-    private Set<Long> getFriendsIds(Long userId) {
-        String sql = """
-                    SELECT friend_id
-                    FROM friendships
-                    WHERE user_id = ?
-                """;
-        return new LinkedHashSet<>(jdbc.queryForList(sql, Long.class, userId));
     }
 
     private void requireUserExists(Long userId) {
