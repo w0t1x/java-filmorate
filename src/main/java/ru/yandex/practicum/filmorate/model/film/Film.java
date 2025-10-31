@@ -1,12 +1,16 @@
-package ru.yandex.practicum.filmorate.model;
+package ru.yandex.practicum.filmorate.model.film;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import ru.yandex.practicum.filmorate.inteface.ReleaseDate;
 import ru.yandex.practicum.filmorate.inteface.UniqueFilmName;
+import ru.yandex.practicum.filmorate.model.genre.Genres;
+import ru.yandex.practicum.filmorate.model.rating.Rating;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Data
@@ -28,5 +32,11 @@ public class Film {
     @Positive(message = "Продолжительность фильма должна быть положительной")
     private Long duration;
 
+    @JsonProperty("mpa")
+    private Rating rating;
+
     private Set<Long> likes = new HashSet<>();
+
+    // Жанры (уникальные, в порядке добавления)
+    private Set<Genres> genres = new LinkedHashSet<>();
 }

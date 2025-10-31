@@ -1,12 +1,11 @@
 package ru.yandex.practicum.filmorate.storage.user;
 
-import org.springframework.stereotype.Component;
-import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.model.user.User;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
-@Component
 public interface UserStorage {
     Collection<User> getUser();
 
@@ -15,4 +14,12 @@ public interface UserStorage {
     User createUser(User newData);
 
     Optional<User> findById(Long id);
+
+    void addFriend(Long userId, Long friendId);
+
+    void deleteFriend(Long userId, Long friendId);
+
+    Collection<User> getFriendsList(Long userId);
+
+    List<User> getCommonFriends(Long userId, Long otherId);
 }
