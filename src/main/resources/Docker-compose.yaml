@@ -1,0 +1,15 @@
+services:
+  filmorate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:h2:file:/app/db/filmorate;AUTO_SERVER=TRUE"
+      SPRING_DATASOURCE_USERNAME: "sa"
+      SPRING_DATASOURCE_PASSWORD: "password"
+      SPRING_H2_CONSOLE_ENABLED: "true"
+    volumes:
+      - ./db:/app/db
+    restart: unless-stopped
